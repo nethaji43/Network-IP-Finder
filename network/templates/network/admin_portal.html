@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIRS — Admin Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #f4f3ef;
+  --surface:   #ffffff;
+  --surface2:  #f0efe9;
+  --border:    #dddbd3;
+  --border2:   #c8c5bb;
+  --ink:       #18180f;
+  --muted:     #8a8880;
+  --accent:    #0a5c3c;
+  --accent-lt: #e8f5ef;
+  --accent-md: #d0eddf;
+  --red:       #c0392b;
+  --red-lt:    #fdf0ee;
+  --amber:     #92580a;
+  --amber-lt:  #fdf4e7;
+  --blue:      #1d4ed8;
+  --blue-lt:   #eff6ff;
+  --mono:      'IBM Plex Mono', monospace;
+  --sans:      'IBM Plex Sans', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+
+/* ── HEADER ── */
+header{background:var(--ink);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 2.5rem;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--accent);}
+.brand{font-family:var(--mono);font-size:0.85rem;font-weight:700;letter-spacing:3px;color:#fff;text-transform:uppercase;display:flex;align-items:center;gap:10px;}
+.brand-cursor{width:2px;height:18px;background:#2ecc71;animation:blink 1.2s step-start infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.hdr-right{display:flex;align-items:center;gap:12px;}
+.admin-badge{font-family:var(--mono);font-size:0.63rem;letter-spacing:2px;color:#fbbf24;border:1px solid rgba(251,191,36,0.35);padding:3px 10px;border-radius:2px;}
+.logout-lnk{font-family:var(--mono);font-size:0.62rem;letter-spacing:1px;color:rgba(255,255,255,0.45);text-decoration:none;padding:4px 10px;border:1px solid rgba(255,255,255,0.15);border-radius:3px;transition:all 0.18s;}
+.logout-lnk:hover{color:var(--red);border-color:rgba(192,57,43,0.4);}
+
+/* ── NAV TABS ── */
+.nav-bar{background:var(--surface);border-bottom:2px solid var(--border);padding:0 2.5rem;display:flex;align-items:stretch;position:sticky;top:54px;z-index:90;overflow-x:auto;gap:0;}
+.nav-tab{display:flex;align-items:center;gap:8px;padding:0 20px;height:52px;font-family:var(--mono);font-size:0.73rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);background:transparent;border:none;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;transition:all 0.18s;flex-shrink:0;}
+.nav-tab:hover{color:var(--ink);background:var(--surface2);}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--accent-lt);}
+.tab-ico{font-size:1.05rem;}
+.tab-count{font-family:var(--mono);font-size:0.58rem;background:var(--surface2);border:1px solid var(--border);padding:1px 7px;border-radius:3px;color:var(--muted);}
+.nav-tab.active .tab-count{background:var(--accent-md);border-color:rgba(10,92,60,0.25);color:var(--accent);}
+.tab-alert{display:none;width:7px;height:7px;background:var(--red);border-radius:50%;animation:blip 1.5s infinite;}
+.tab-alert.show{display:inline-block;}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:0.3}}
+.nav-sep{width:1px;background:var(--border);margin:10px 8px;flex-shrink:0;}
+.nav-ext{margin-left:auto;font-family:var(--mono);font-size:0.62rem;letter-spacing:1px;color:var(--muted);text-decoration:none;padding:6px 12px;border:1px solid var(--border);border-radius:4px;transition:all 0.18s;display:flex;align-items:center;gap:6px;align-self:center;flex-shrink:0;}
+.nav-ext:hover{color:var(--accent);border-color:rgba(10,92,60,0.3);}
+
+/* ── LOADING OVERLAY ── */
+.loading-bar{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);z-index:999;transform:scaleX(0);transform-origin:left;transition:transform 0.3s ease;display:none;}
+.loading-bar.active{display:block;}
+
+/* ── MAIN ── */
+.main{flex:1;padding:26px 2.5rem;max-width:1280px;width:100%;margin:0 auto;}
+.page{display:none;}
+.page.active{display:block;animation:rise 0.28s ease both;}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── STAT CARDS ── */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color 0.18s,box-shadow 0.18s;}
+.scard:hover{border-color:var(--border2);box-shadow:0 2px 10px rgba(0,0,0,0.06);}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.scard.g::before{background:var(--accent);}
+.scard.r::before{background:var(--red);}
+.scard.a::before{background:#d97706;}
+.scard.b::before{background:var(--blue);}
+.scard-ico{font-size:1.4rem;margin-bottom:8px;}
+.scard-lbl{font-family:var(--mono);font-size:0.58rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.scard-val{font-family:var(--mono);font-size:2rem;font-weight:700;line-height:1;}
+.scard.g .scard-val{color:var(--accent);}
+.scard.r .scard-val{color:var(--red);}
+.scard.a .scard-val{color:#d97706;}
+.scard.b .scard-val{color:var(--blue);}
+.scard-sub{font-size:0.72rem;color:var(--muted);margin-top:5px;}
+
+/* ── PANELS ── */
+/* overflow:visible is REQUIRED so searchable dropdowns inside panels aren't clipped */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:visible;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+/* Rounded corners on header/footer rows instead of panel overflow */
+.panel > .ph:first-child{border-radius:8px 8px 0 0;}
+.panel > *:last-child{border-radius:0 0 8px 8px;}
+/* overflow-x:auto wrappers for tables still clip correctly */
+.panel [style*="overflow-x"]{border-radius:0 0 8px 8px;}
+.ph{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface2);}
+.ph-title{font-family:var(--mono);font-size:0.68rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:8px;}
+.ph-title::before{content:'';width:4px;height:4px;background:var(--accent);border-radius:50%;}
+.ph-right{display:flex;align-items:center;gap:8px;}
+
+/* ── FORMS ── */
+.fg3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px;}
+.fg2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.span2{grid-column:1/-1;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-family:var(--mono);font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.fg input,.fg select{background:var(--bg);border:1.5px solid var(--border);border-radius:5px;padding:9px 12px;color:var(--ink);font-family:var(--mono);font-size:0.82rem;outline:none;transition:border-color 0.18s;}
+.fg input:focus,.fg select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,92,60,0.07);}
+.fg input::placeholder{color:var(--border2);}
+.fg input:disabled,.fg select:disabled{opacity:0.5;cursor:not-allowed;}
+.fg select option{background:var(--surface);}
+.fa{padding:0 18px 18px;display:flex;gap:8px;align-items:center;}
+
+/* ── SEARCHABLE DROPDOWN ── */
+.sd-wrap{position:relative;width:100%;}
+.sd-input-row{display:flex;align-items:center;background:var(--bg);border:1.5px solid var(--border);border-radius:5px;transition:border-color 0.18s,box-shadow 0.18s;overflow:hidden;}
+.sd-input-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,92,60,0.07);}
+.sd-input-row.has-val{border-color:var(--accent-md);}
+.sd-search{flex:1;background:transparent;border:none;padding:9px 12px;color:var(--ink);font-family:var(--mono);font-size:0.82rem;outline:none;min-width:0;}
+.sd-search::placeholder{color:var(--border2);}
+.sd-clear{background:none;border:none;padding:0 10px;color:var(--muted);cursor:pointer;font-size:0.9rem;line-height:1;transition:color 0.15s;flex-shrink:0;}
+.sd-clear:hover{color:var(--red);}
+.sd-arrow{background:none;border:none;padding:0 10px;color:var(--muted);cursor:pointer;font-size:0.65rem;line-height:1;transition:transform 0.2s,color 0.15s;flex-shrink:0;}
+.sd-wrap.open .sd-arrow{transform:rotate(180deg);color:var(--accent);}
+
+.sd-dropdown{position:fixed;background:var(--surface);border:1.5px solid var(--accent);border-radius:6px;z-index:9999;box-shadow:0 8px 28px rgba(0,0,0,0.13);display:none;flex-direction:column;overflow:hidden;max-height:260px;}
+.sd-wrap.open .sd-dropdown{display:flex;}
+
+.sd-search-box{padding:8px 10px;border-bottom:1px solid var(--border);background:var(--surface2);}
+.sd-search-inner{display:flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:5px 10px;}
+.sd-search-inner input{flex:1;background:transparent;border:none;outline:none;font-family:var(--mono);font-size:0.72rem;color:var(--ink);}
+.sd-search-inner input::placeholder{color:var(--muted);}
+.sd-search-icon{font-size:0.72rem;color:var(--muted);}
+
+.sd-list{overflow-y:auto;max-height:200px;}
+.sd-list::-webkit-scrollbar{width:5px;}
+.sd-list::-webkit-scrollbar-track{background:var(--surface2);}
+.sd-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+.sd-opt{padding:8px 12px;font-family:var(--mono);font-size:0.72rem;color:var(--ink);cursor:pointer;transition:background 0.12s;display:flex;align-items:center;gap:8px;line-height:1.5;}
+.sd-opt:hover,.sd-opt.focused{background:var(--accent-lt);}
+.sd-opt.selected{background:var(--accent-md);color:var(--accent);}
+.sd-opt.selected::after{content:'✓';margin-left:auto;font-weight:700;}
+.sd-opt .opt-main{font-weight:600;}
+.sd-opt .opt-sub{color:var(--muted);font-size:0.65rem;}
+.sd-opt mark{background:rgba(10,92,60,0.15);color:var(--accent);border-radius:2px;padding:0 2px;}
+
+.sd-empty{padding:14px 12px;font-family:var(--mono);font-size:0.7rem;color:var(--muted);text-align:center;letter-spacing:1px;}
+.sd-count{padding:5px 12px;font-family:var(--mono);font-size:0.6rem;color:var(--muted);border-top:1px solid var(--border);background:var(--surface2);letter-spacing:1px;}
+
+/* ── BUTTONS ── */
+.btn{padding:9px 18px;border-radius:5px;border:none;font-family:var(--mono);font-size:0.68rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.18s;display:inline-flex;align-items:center;gap:6px;font-weight:700;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none !important;}
+.btn-green{background:var(--accent);color:#fff;}
+.btn-green:hover:not(:disabled){background:#0d7a50;transform:translateY(-1px);box-shadow:0 3px 10px rgba(10,92,60,0.25);}
+.btn-ghost{background:transparent;color:var(--muted);border:1.5px solid var(--border);}
+.btn-ghost:hover:not(:disabled){color:var(--ink);border-color:var(--border2);}
+.btn-red{background:var(--red-lt);color:var(--red);border:1.5px solid rgba(192,57,43,0.25);}
+.btn-red:hover:not(:disabled){background:rgba(192,57,43,0.12);}
+
+/* Table action buttons */
+.tb{padding:3px 10px;border-radius:3px;border:none;font-family:var(--mono);font-size:0.6rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.15s;margin-right:3px;font-weight:700;}
+.tb-e{background:var(--accent-lt);color:var(--accent);border:1px solid rgba(10,92,60,0.2);}
+.tb-e:hover{background:var(--accent-md);}
+.tb-d{background:var(--red-lt);color:var(--red);border:1px solid rgba(192,57,43,0.2);}
+.tb-d:hover{background:rgba(192,57,43,0.12);}
+.tb-en{background:var(--accent-lt);color:var(--accent);border:1px solid rgba(10,92,60,0.2);}
+.tb-en:hover{background:var(--accent-md);}
+.tb-bl{background:var(--amber-lt);color:var(--amber);border:1px solid rgba(146,88,10,0.2);}
+.tb-bl:hover{background:rgba(146,88,10,0.1);}
+
+/* ── TABLES ── */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{padding:9px 14px;text-align:left;font-family:var(--mono);font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap;}
+.tbl td{padding:11px 14px;font-family:var(--mono);font-size:0.78rem;color:var(--ink);border-bottom:1px solid rgba(221,219,211,0.7);white-space:nowrap;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--accent-lt);}
+.tbl td.ca{color:var(--accent);font-weight:600;}
+.tbl td.cm{color:var(--muted);}
+.badge{font-family:var(--mono);font-size:0.6rem;padding:2px 9px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;display:inline-block;}
+.badge.active{background:var(--accent-lt);color:var(--accent);border:1px solid rgba(10,92,60,0.2);}
+.badge.blocked{background:var(--red-lt);color:var(--red);border:1px solid rgba(192,57,43,0.2);}
+
+/* ── FILTER ── */
+.fi{background:var(--bg);border:1.5px solid var(--border);border-radius:4px;padding:6px 11px;color:var(--ink);font-family:var(--mono);font-size:0.68rem;outline:none;transition:border-color 0.18s;width:180px;}
+.fi:focus{border-color:var(--accent);}
+.fi::placeholder{color:var(--muted);}
+.fi-sm{width:120px;}
+
+/* ── UPLOAD ── */
+.upload-wrap{padding:18px;}
+.drop-zone{border:2px dashed var(--border2);border-radius:8px;padding:48px 24px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;background:var(--bg);}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:var(--accent-lt);}
+.drop-zone input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.drop-ico{font-size:2.8rem;margin-bottom:14px;}
+.drop-main{font-family:var(--mono);font-size:0.88rem;font-weight:700;color:var(--ink);margin-bottom:8px;}
+.drop-sub{font-size:0.8rem;color:var(--muted);line-height:1.9;}
+.drop-sub strong{color:var(--accent);}
+.up-st{margin-top:14px;display:none;font-family:var(--mono);font-size:0.75rem;letter-spacing:1px;}
+.up-st.ok{color:var(--accent);}
+.up-st.err{color:var(--red);}
+.up-st.inf{color:var(--blue);}
+.prog{width:100%;height:3px;background:var(--border);border-radius:2px;margin-top:10px;display:none;overflow:hidden;}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width 0.4s ease;}
+.tmpl-code{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:14px 18px;font-family:var(--mono);font-size:0.71rem;color:var(--muted);line-height:1.9;margin:0 18px 18px;overflow-x:auto;white-space:pre;}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(24,24,15,0.5);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;}
+.overlay.on{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;width:490px;max-width:95vw;overflow:hidden;animation:rise 0.22s ease;box-shadow:0 16px 48px rgba(0,0,0,0.15);}
+.modal-sm{width:380px;}
+.mh{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface2);}
+.mh-title{font-family:var(--mono);font-size:0.68rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent);}
+.mh-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;transition:color 0.15s;}
+.mh-close:hover{color:var(--red);}
+.mb{padding:20px;}
+.ma{padding:0 20px 20px;display:flex;gap:8px;justify-content:flex-end;}
+.conf-msg{font-size:0.84rem;color:var(--muted);line-height:1.65;}
+.conf-det{font-family:var(--mono);font-size:0.72rem;color:var(--red);background:var(--red-lt);border:1px solid rgba(192,57,43,0.15);border-radius:5px;padding:8px 12px;margin-top:12px;}
+
+/* ── API ERROR BANNER ── */
+.api-error{background:var(--red-lt);border:1px solid rgba(192,57,43,0.2);border-left:3px solid var(--red);border-radius:6px;padding:12px 16px;font-family:var(--mono);font-size:0.72rem;color:var(--red);letter-spacing:1px;margin-bottom:16px;display:none;align-items:center;gap:8px;}
+.api-error.show{display:flex;}
+
+/* ── SKELETON LOADER ── */
+.skel{background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:4px;height:12px;display:inline-block;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ── EMPTY / SPINNER ── */
+.empty{text-align:center;padding:32px;color:var(--muted);font-family:var(--mono);font-size:0.68rem;letter-spacing:1px;}
+.spin-ico{display:inline-block;width:14px;height:14px;border:2px solid rgba(10,92,60,0.2);border-top-color:var(--accent);border-radius:50%;animation:rot 0.65s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;right:20px;z-index:999;background:var(--ink);color:#fff;border-radius:6px;padding:12px 18px;font-family:var(--mono);font-size:0.7rem;letter-spacing:1px;display:none;align-items:center;gap:9px;animation:slideIn 0.22s ease;min-width:220px;box-shadow:0 8px 32px rgba(0,0,0,0.2);}
+.toast.on{display:flex;}
+.toast-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.toast.ok .toast-dot{background:#2ecc71;}
+.toast.err .toast-dot{background:var(--red);}
+@keyframes slideIn{from{transform:translateX(12px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── FOOTER ── */
+footer{padding:14px 2.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;margin-top:auto;}
+footer span{font-family:var(--mono);font-size:0.62rem;letter-spacing:1px;color:var(--muted);}
+.foot-lnk{font-family:var(--mono);font-size:0.62rem;letter-spacing:1px;color:var(--muted);text-decoration:none;padding:4px 10px;border:1px solid var(--border);border-radius:3px;transition:all 0.18s;}
+.foot-lnk:hover{color:var(--ink);border-color:var(--ink);}
+
+@media(max-width:900px){.stat-row{grid-template-columns:1fr 1fr;}.fg3{grid-template-columns:1fr;}.main,.nav-bar,header{padding-left:1.2rem;padding-right:1.2rem;}}
+@media(max-width:560px){.stat-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="loading-bar" id="loadingBar"></div>
+
+<!-- ════ HEADER ════ -->
+<header>
+  <div class="brand">
+    <div class="brand-cursor"></div>
+    NIRS
+  </div>
+  <div class="hdr-right">
+    <div class="admin-badge">⚙ ADMIN PORTAL</div>
+    <a href="/logout/" class="logout-lnk">Logout ⏻</a>
+  </div>
+</header>
+
+<!-- ════ NAV TABS ════ -->
+<nav class="nav-bar">
+  <button class="nav-tab active" id="tab-dashboard" onclick="go('dashboard',this)">
+    <span class="tab-ico">◈</span> Dashboard
+  </button>
+  <button class="nav-tab" id="tab-switches" onclick="go('switches',this)">
+    <span class="tab-ico">🖧</span> Switch Registry
+    <span class="tab-count" id="nc-sw">—</span>
+  </button>
+  <button class="nav-tab" id="tab-ports" onclick="go('ports',this)">
+    <span class="tab-ico">⬡</span> Port Registry
+    <span class="tab-count" id="nc-pt">—</span>
+    <span class="tab-alert" id="alert-dot" title="Blocked ports!">!</span>
+  </button>
+  <button class="nav-tab" id="tab-cables" onclick="go('cables',this)">
+    <span class="tab-ico">〰</span> Cable Registry
+    <span class="tab-count" id="nc-cb">—</span>
+  </button>
+  <div class="nav-sep"></div>
+  <button class="nav-tab" id="tab-upload" onclick="go('upload',this)">
+    <span class="tab-ico">📊</span> Excel Upload
+  </button>
+  <a href="/" target="_blank" class="nav-ext">🔍 User Search ↗</a>
+</nav>
+
+<!-- ════ CONTENT ════ -->
+<div class="main">
+
+<div class="api-error" id="apiError">
+  ⚠ &nbsp; Cannot connect to backend — check your Django server is running on <code style="background:rgba(192,57,43,0.08);padding:1px 6px;border-radius:3px;">http://127.0.0.1:8000</code>
+</div>
+
+<!-- ════════════════════════════════
+     DASHBOARD
+════════════════════════════════ -->
+<div class="page active" id="pg-dashboard">
+  <div class="stat-row">
+    <div class="scard g"><div class="scard-ico">🖧</div><div class="scard-lbl">Switches</div><div class="scard-val" id="ds-sw">—</div><div class="scard-sub">registered racks</div></div>
+    <div class="scard b"><div class="scard-ico">⬡</div><div class="scard-lbl">Active Ports</div><div class="scard-val" id="ds-ap">—</div><div class="scard-sub">ready for use</div></div>
+    <div class="scard r"><div class="scard-ico">🚫</div><div class="scard-lbl">Blocked Ports</div><div class="scard-val" id="ds-bp">—</div><div class="scard-sub">need action</div></div>
+    <div class="scard a"><div class="scard-ico">〰</div><div class="scard-lbl">Total Cables</div><div class="scard-val" id="ds-cb">—</div><div class="scard-sub">payroll records</div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">
+      <div class="ph-title">⚠ Blocked Ports — Action Required</div>
+      <button class="btn btn-ghost" onclick="go('ports',document.getElementById('tab-ports'))">Go to Port Registry →</button>
+    </div>
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>Port Number</th><th>Switch Name</th><th>Switch IP</th><th>Rack Location</th><th>Cables Affected</th><th>Quick Action</th></tr></thead>
+      <tbody id="db-blocked"><tr><td colspan="6" class="empty"><span class="spin-ico"></span>Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <div class="ph">
+      <div class="ph-title">Recent Cable Records</div>
+      <button class="btn btn-ghost" onclick="go('cables',document.getElementById('tab-cables'))">All Cables →</button>
+    </div>
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>Payroll #</th><th>Switch Name</th><th>Switch IP</th><th>Port</th><th>Location</th><th>Port Status</th></tr></thead>
+      <tbody id="db-recent"><tr><td colspan="6" class="empty"><span class="spin-ico"></span>Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SWITCH REGISTRY
+════════════════════════════════ -->
+<div class="page" id="pg-switches">
+  <div class="panel">
+    <div class="ph"><div class="ph-title">Add New Switch</div></div>
+    <div class="fg3">
+      <div class="fg"><label>Switch Name</label><input id="sw-name" placeholder="e.g. SW-RACK-01"></div>
+      <div class="fg"><label>IP Address</label><input id="sw-ip" placeholder="e.g. 192.168.1.10"></div>
+      <div class="fg"><label>Rack Location</label><input id="sw-rack" placeholder="e.g. Server Room A"></div>
+    </div>
+    <div class="fa">
+      <button class="btn btn-green" id="btn-add-sw" onclick="addSwitch()">＋ Add Switch</button>
+      <button class="btn btn-ghost" onclick="clrSw()">Clear</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">
+      <div class="ph-title">All Switches</div>
+      <input class="fi" id="sw-filter" placeholder="Search switches…" onkeyup="renderSwitches()">
+    </div>
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>Switch Name</th><th>IP Address</th><th>Rack Location</th><th>Total Ports</th><th>Actions</th></tr></thead>
+      <tbody id="sw-body"><tr><td colspan="5" class="empty"><span class="spin-ico"></span>Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     PORT REGISTRY
+════════════════════════════════ -->
+<div class="page" id="pg-ports">
+  <div class="panel">
+    <div class="ph"><div class="ph-title">Add New Port</div></div>
+    <div class="fg3">
+      <div class="fg">
+        <label>Switch</label>
+        <!-- Searchable Switch Dropdown -->
+        <div class="sd-wrap" id="sd-pt-sw-wrap">
+          <div class="sd-input-row" id="sd-pt-sw-row">
+            <input class="sd-search" id="sd-pt-sw-display" placeholder="— Select Switch —" readonly onclick="sdOpen('sd-pt-sw')" autocomplete="off">
+            <button class="sd-clear" id="sd-pt-sw-clear" onclick="sdClear('sd-pt-sw')" style="display:none" title="Clear">✕</button>
+            <button class="sd-arrow" onclick="sdToggle('sd-pt-sw')">▾</button>
+          </div>
+          <div class="sd-dropdown" id="sd-pt-sw-dropdown">
+            <div class="sd-search-box">
+              <div class="sd-search-inner">
+                <span class="sd-search-icon">🔍</span>
+                <input type="text" id="sd-pt-sw-search" placeholder="Search switch name or IP…" oninput="sdFilter('sd-pt-sw')" onkeydown="sdKey(event,'sd-pt-sw')">
+              </div>
+            </div>
+            <div class="sd-list" id="sd-pt-sw-list"></div>
+            <div class="sd-count" id="sd-pt-sw-count"></div>
+          </div>
+          <input type="hidden" id="pt-sw" value="">
+        </div>
+      </div>
+      <div class="fg"><label>Port Number</label><input id="pt-num" placeholder="e.g. Gi0/1"></div>
+      <div class="fg"><label>Status</label><select id="pt-stat"><option value="active">Active</option><option value="blocked">Blocked</option></select></div>
+    </div>
+    <div class="fa">
+      <button class="btn btn-green" id="btn-add-pt" onclick="addPort()">＋ Add Port</button>
+      <button class="btn btn-ghost" onclick="clrPt()">Clear</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">
+      <div class="ph-title">All Ports <span id="pt-free-count" style="font-size:0.58rem;background:var(--accent-md);border:1px solid rgba(10,92,60,0.25);color:var(--accent);padding:1px 8px;border-radius:3px;margin-left:6px;font-weight:600;letter-spacing:1px;"></span></div>
+      <div class="ph-right">
+        <select class="fi fi-sm" id="pt-sf" onchange="renderPorts()">
+          <option value="">All Status</option>
+          <option value="active">Active Only</option>
+          <option value="blocked">Blocked Only</option>
+        </select>
+        <input class="fi" id="pt-filter" placeholder="Search ports…" onkeyup="renderPorts()">
+      </div>
+    </div>
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>Port Number</th><th>Switch Name</th><th>Switch IP</th><th>Rack Location</th><th>Status</th><th>Cable Assigned</th><th>Actions</th></tr></thead>
+      <tbody id="pt-body"><tr><td colspan="7" class="empty"><span class="spin-ico"></span>Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     CABLE REGISTRY
+════════════════════════════════ -->
+<div class="page" id="pg-cables">
+  <div class="panel">
+    <div class="ph"><div class="ph-title">Add New Cable Record</div></div>
+    <div class="fg3">
+      <div class="fg"><label>Payroll Number</label><input id="cb-pay" placeholder="e.g. PAY-10042"></div>
+      <div class="fg">
+        <label>Port (Switch → Port)</label>
+        <!-- Searchable Port Dropdown for Cables -->
+        <div class="sd-wrap" id="sd-cb-port-wrap">
+          <div class="sd-input-row" id="sd-cb-port-row">
+            <input class="sd-search" id="sd-cb-port-display" placeholder="— Select Port —" readonly onclick="sdOpen('sd-cb-port')" autocomplete="off">
+            <button class="sd-clear" id="sd-cb-port-clear" onclick="sdClear('sd-cb-port')" style="display:none" title="Clear">✕</button>
+            <button class="sd-arrow" onclick="sdToggle('sd-cb-port')">▾</button>
+          </div>
+          <div class="sd-dropdown" id="sd-cb-port-dropdown">
+            <div class="sd-search-box">
+              <div class="sd-search-inner">
+                <span class="sd-search-icon">🔍</span>
+                <input type="text" id="sd-cb-port-search" placeholder="Search switch / IP / port…" oninput="sdFilter('sd-cb-port')" onkeydown="sdKey(event,'sd-cb-port')">
+              </div>
+            </div>
+            <div class="sd-list" id="sd-cb-port-list"></div>
+            <div class="sd-count" id="sd-cb-port-count"></div>
+          </div>
+          <input type="hidden" id="cb-port" value="">
+        </div>
+      </div>
+      <div class="fg"><label>Location</label><input id="cb-loc" placeholder="e.g. Floor 2, Room 204"></div>
+    </div>
+    <div class="fa">
+      <button class="btn btn-green" id="btn-add-cb" onclick="addCable()">＋ Add Cable</button>
+      <button class="btn btn-ghost" onclick="clrCb()">Clear</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">
+      <div class="ph-title">All Cable Records</div>
+      <div class="ph-right">
+        <select class="fi fi-sm" id="cb-sf" onchange="renderCables()">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="blocked">Blocked</option>
+        </select>
+        <input class="fi" id="cb-filter" placeholder="Search payroll / location…" onkeyup="renderCables()">
+      </div>
+    </div>
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>Payroll #</th><th>Switch Name</th><th>Switch IP</th><th>Port</th><th>Location</th><th>Port Status</th><th>Actions</th></tr></thead>
+      <tbody id="cb-body"><tr><td colspan="7" class="empty"><span class="spin-ico"></span>Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     EXCEL UPLOAD
+════════════════════════════════ -->
+<div class="page" id="pg-upload">
+  <div class="panel">
+    <div class="ph"><div class="ph-title">📊 Bulk Excel Upload</div></div>
+    <div class="upload-wrap">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="excelFile" name="file" accept=".xlsx,.xls" onchange="onFileSelect(this)">
+        <div class="drop-ico">📂</div>
+        <div class="drop-main">Drag &amp; drop your Excel file here</div>
+        <div class="drop-sub">or click to browse &nbsp;·&nbsp; Supports <strong>.xlsx</strong> and <strong>.xls</strong><br>Auto-creates Switch → Port → Cable records from your data</div>
+      </div>
+      <div class="up-st" id="upSt"></div>
+      <div class="prog" id="prog"><div class="prog-fill" id="progFill"></div></div>
+      <div class="fa" style="padding:14px 0 0;">
+        <button class="btn btn-green" id="upBtn" onclick="doUpload()" style="display:none">⬆ Upload Now</button>
+        <button class="btn btn-ghost" onclick="resetUpload()">Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="ph-title">Required Column Format</div></div>
+    <div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th>switch_name</th><th>switch_ip</th><th>port_number</th><th>status</th><th>payroll_number</th><th>location</th></tr></thead>
+      <tbody>
+        <tr><td class="ca">SW-RACK-01</td><td>192.168.1.10</td><td>Gi0/1</td><td><span class="badge active">active</span></td><td class="ca">PAY-10001</td><td class="cm">Floor 1, Room 101</td></tr>
+        <tr><td class="ca">SW-RACK-01</td><td>192.168.1.10</td><td>Gi0/2</td><td><span class="badge blocked">blocked</span></td><td class="ca">PAY-10002</td><td class="cm">Floor 1, Room 102</td></tr>
+      </tbody>
+    </table></div>
+    <pre class="tmpl-code">switch_name  | switch_ip     | port_number | status  | payroll_number | location
+SW-RACK-01   | 192.168.1.10  | Gi0/1       | active  | PAY-10001      | Floor 1, Room 101
+SW-RACK-02   | 192.168.1.11  | Gi0/5       | blocked | PAY-20005      | Floor 2, Room 205</pre>
+    <div class="fa">
+      <button class="btn btn-ghost" onclick="dlTmpl()">⬇ Download Template CSV</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ════ FOOTER ════ -->
+<footer>
+  <span>XYZ COMPANY · NETWORK OPS · ADMIN</span>
+  <a href="/" class="foot-lnk">← User Search</a>
+</footer>
+
+<!-- ════════════════ MODALS ════════════════ -->
+
+<!-- Edit Switch -->
+<div class="overlay" id="m-sw">
+  <div class="modal">
+    <div class="mh"><div class="mh-title">Edit Switch</div><button class="mh-close" onclick="closeAll()">✕</button></div>
+    <div class="mb">
+      <div class="fg2">
+        <div class="fg"><label>Switch Name</label><input id="esw-name"></div>
+        <div class="fg"><label>IP Address</label><input id="esw-ip"></div>
+        <div class="fg span2"><label>Rack Location</label><input id="esw-rack"></div>
+      </div>
+      <input type="hidden" id="esw-id">
+    </div>
+    <div class="ma">
+      <button class="btn btn-ghost" onclick="closeAll()">Cancel</button>
+      <button class="btn btn-green" id="btn-save-sw" onclick="saveSw()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Port -->
+<div class="overlay" id="m-pt">
+  <div class="modal">
+    <div class="mh"><div class="mh-title">Edit Port</div><button class="mh-close" onclick="closeAll()">✕</button></div>
+    <div class="mb">
+      <div class="fg2">
+        <div class="fg">
+          <label>Switch</label>
+          <!-- Searchable Switch Dropdown — Edit Port Modal -->
+          <div class="sd-wrap" id="sd-ept-sw-wrap">
+            <div class="sd-input-row" id="sd-ept-sw-row">
+              <input class="sd-search" id="sd-ept-sw-display" placeholder="— Select Switch —" readonly onclick="sdOpen('sd-ept-sw')" autocomplete="off">
+              <button class="sd-clear" id="sd-ept-sw-clear" onclick="sdClear('sd-ept-sw')" style="display:none" title="Clear">✕</button>
+              <button class="sd-arrow" onclick="sdToggle('sd-ept-sw')">▾</button>
+            </div>
+            <div class="sd-dropdown" id="sd-ept-sw-dropdown">
+              <div class="sd-search-box">
+                <div class="sd-search-inner">
+                  <span class="sd-search-icon">🔍</span>
+                  <input type="text" id="sd-ept-sw-search" placeholder="Search switch name or IP…" oninput="sdFilter('sd-ept-sw')" onkeydown="sdKey(event,'sd-ept-sw')">
+                </div>
+              </div>
+              <div class="sd-list" id="sd-ept-sw-list"></div>
+              <div class="sd-count" id="sd-ept-sw-count"></div>
+            </div>
+            <input type="hidden" id="ept-sw" value="">
+          </div>
+        </div>
+        <div class="fg"><label>Port Number</label><input id="ept-num"></div>
+        <div class="fg span2"><label>Status</label>
+          <select id="ept-stat"><option value="active">Active</option><option value="blocked">Blocked</option></select>
+        </div>
+      </div>
+      <input type="hidden" id="ept-id">
+    </div>
+    <div class="ma">
+      <button class="btn btn-ghost" onclick="closeAll()">Cancel</button>
+      <button class="btn btn-green" id="btn-save-pt" onclick="savePt()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Cable -->
+<div class="overlay" id="m-cb">
+  <div class="modal">
+    <div class="mh"><div class="mh-title">Edit Cable</div><button class="mh-close" onclick="closeAll()">✕</button></div>
+    <div class="mb">
+      <div class="fg2">
+        <div class="fg"><label>Payroll # (locked)</label><input id="ecb-pay" readonly style="opacity:.4"></div>
+        <div class="fg">
+          <label>Port (Switch → Port)</label>
+          <!-- Searchable Port Dropdown — Edit Cable Modal -->
+          <div class="sd-wrap" id="sd-ecb-port-wrap">
+            <div class="sd-input-row" id="sd-ecb-port-row">
+              <input class="sd-search" id="sd-ecb-port-display" placeholder="— Select Port —" readonly onclick="sdOpen('sd-ecb-port')" autocomplete="off">
+              <button class="sd-clear" id="sd-ecb-port-clear" onclick="sdClear('sd-ecb-port')" style="display:none" title="Clear">✕</button>
+              <button class="sd-arrow" onclick="sdToggle('sd-ecb-port')">▾</button>
+            </div>
+            <div class="sd-dropdown" id="sd-ecb-port-dropdown">
+              <div class="sd-search-box">
+                <div class="sd-search-inner">
+                  <span class="sd-search-icon">🔍</span>
+                  <input type="text" id="sd-ecb-port-search" placeholder="Search switch / IP / port…" oninput="sdFilter('sd-ecb-port')" onkeydown="sdKey(event,'sd-ecb-port')">
+                </div>
+              </div>
+              <div class="sd-list" id="sd-ecb-port-list"></div>
+              <div class="sd-count" id="sd-ecb-port-count"></div>
+            </div>
+            <input type="hidden" id="ecb-port" value="">
+          </div>
+        </div>
+        <div class="fg span2"><label>Location</label><input id="ecb-loc"></div>
+      </div>
+      <input type="hidden" id="ecb-id">
+    </div>
+    <div class="ma">
+      <button class="btn btn-ghost" onclick="closeAll()">Cancel</button>
+      <button class="btn btn-green" id="btn-save-cb" onclick="saveCb()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="overlay" id="m-del">
+  <div class="modal modal-sm">
+    <div class="mh"><div class="mh-title" style="color:var(--red)">⚠ Confirm Delete</div><button class="mh-close" onclick="closeAll()">✕</button></div>
+    <div class="mb">
+      <p class="conf-msg" id="del-msg"></p>
+      <div class="conf-det" id="del-det"></div>
+    </div>
+    <div class="ma">
+      <button class="btn btn-ghost" onclick="closeAll()">Cancel</button>
+      <button class="btn btn-red" id="del-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+'use strict';
+
+/* ════════════════════════════════════
+   GLOBAL STATE
+════════════════════════════════════ */
+let switches  = [];
+let ports     = [];
+let cables    = [];
+let freePorts = []; /* unassigned ports only — used in cable add/edit dropdowns */
+
+/* ════════════════════════════════════
+   HELPERS
+════════════════════════════════════ */
+const CSRF = () => {
+  let v = '';
+  document.cookie.split(';').forEach(c => {
+    c = c.trim();
+    if (c.startsWith('csrftoken=')) v = decodeURIComponent(c.slice(10));
+  });
+  return v;
+};
+
+const gSw = id => switches.find(s => s.id === +id);
+const gPt = id => ports.find(p => p.id === +id);
+const bdg = s  => `<span class="badge ${s}">${s}</span>`;
+
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.className = 'toast on ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = 'toast', 3400);
+}
+
+function closeAll() {
+  document.querySelectorAll('.overlay').forEach(o => o.classList.remove('on'));
+  /* Also close any open searchable dropdowns */
+  document.querySelectorAll('.sd-wrap.open').forEach(w => w.classList.remove('open'));
+}
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeAll(); });
+});
+
+function loadStart() {
+  const b = document.getElementById('loadingBar');
+  b.style.display = 'block';
+  b.style.transform = 'scaleX(0.7)';
+}
+function loadEnd() {
+  const b = document.getElementById('loadingBar');
+  b.style.transform = 'scaleX(1)';
+  setTimeout(() => { b.style.display = 'none'; b.style.transform = 'scaleX(0)'; }, 300);
+}
+
+function setBusy(btnId, busy, label = '') {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = busy;
+  if (label) btn.textContent = busy ? '…' : label;
+}
+
+function showApiError(show) {
+  document.getElementById('apiError').classList.toggle('show', show);
+}
+
+/* ════════════════════════════════════
+   SEARCHABLE DROPDOWN ENGINE
+   
+   Each dropdown has a unique `key` (e.g. 'sd-pt-sw').
+   Elements follow naming convention:
+     wrap:     #<key>-wrap
+     display:  #<key>-display
+     clear:    #<key>-clear
+     dropdown: #<key>-dropdown
+     search:   #<key>-search
+     list:     #<key>-list
+     count:    #<key>-count
+     hidden:   derived from key → strip 'sd-' prefix → map to hidden input id
+
+   Each dropdown stores its option set in sdData[key].
+════════════════════════════════════ */
+const sdData = {}; /* key → { options: [{value, label, sub, raw}], selectedValue } */
+
+/* Map sd key → hidden input id */
+const sdHiddenId = {
+  'sd-pt-sw':   'pt-sw',
+  'sd-ept-sw':  'ept-sw',
+  'sd-cb-port': 'cb-port',
+  'sd-ecb-port':'ecb-port'
+};
+
+function sdInit(key, options, selectedValue = null) {
+  /* options: array of {value, label, sub} */
+  sdData[key] = { options, selectedValue: null };
+  sdRenderList(key, '');
+  if (selectedValue !== null) sdSelect(key, selectedValue, false);
+}
+
+function sdRenderList(key, query) {
+  const data = sdData[key];
+  if (!data) return;
+  const list = document.getElementById(`${key}-list`);
+  const count = document.getElementById(`${key}-count`);
+  const q = (query || '').toLowerCase().trim();
+
+  const filtered = q
+    ? data.options.filter(o =>
+        o.label.toLowerCase().includes(q) ||
+        (o.sub || '').toLowerCase().includes(q)
+      )
+    : data.options;
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="sd-empty">${q ? `No results for "${query}"` : 'No options available'}</div>`;
+    count.textContent = '0 results';
+    return;
+  }
+
+  list.innerHTML = filtered.map(o => {
+    const sel = o.value == data.selectedValue ? ' selected' : '';
+    const labelHtml = q ? hlText(o.label, q) : escHtml(o.label);
+    const subHtml   = o.sub ? (q ? hlText(o.sub, q) : escHtml(o.sub)) : '';
+    return `<div class="sd-opt${sel}" data-value="${o.value}" onclick="sdSelect('${key}',${o.value})">
+      <div>
+        <div class="opt-main">${labelHtml}</div>
+        ${subHtml ? `<div class="opt-sub">${subHtml}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  count.textContent = filtered.length === data.options.length
+    ? `${data.options.length} total`
+    : `${filtered.length} of ${data.options.length}`;
+}
+
+function hlText(text, q) {
+  const idx = text.toLowerCase().indexOf(q);
+  if (idx === -1) return escHtml(text);
+  return escHtml(text.slice(0, idx)) + `<mark>${escHtml(text.slice(idx, idx + q.length))}</mark>` + escHtml(text.slice(idx + q.length));
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function sdFilter(key) {
+  const q = document.getElementById(`${key}-search`)?.value || '';
+  sdRenderList(key, q);
+}
+
+function sdKey(e, key) {
+  if (e.key === 'Escape') sdClose(key);
+  if (e.key === 'Enter') {
+    /* Select first focused/visible item */
+    const first = document.querySelector(`#${key}-list .sd-opt`);
+    if (first) first.click();
+  }
+}
+
+function sdSelect(key, value, closeDropdown = true) {
+  const data = sdData[key];
+  if (!data) return;
+  data.selectedValue = value;
+  const opt = data.options.find(o => o.value == value);
+  const display = document.getElementById(`${key}-display`);
+  const clearBtn = document.getElementById(`${key}-clear`);
+  const wrap = document.getElementById(`${key}-wrap`);
+  const hidden = document.getElementById(sdHiddenId[key]);
+
+  if (opt) {
+    display.value = opt.label + (opt.sub ? ` · ${opt.sub}` : '');
+    clearBtn.style.display = 'inline-flex';
+    wrap.querySelector('.sd-input-row').classList.add('has-val');
+    if (hidden) hidden.value = value;
+  }
+
+  /* Re-render list to show selection tick */
+  const q = document.getElementById(`${key}-search`)?.value || '';
+  sdRenderList(key, q);
+  if (closeDropdown) sdClose(key);
+}
+
+function sdClear(key) {
+  const data = sdData[key];
+  if (!data) return;
+  data.selectedValue = null;
+  const display = document.getElementById(`${key}-display`);
+  const clearBtn = document.getElementById(`${key}-clear`);
+  const wrap = document.getElementById(`${key}-wrap`);
+  const hidden = document.getElementById(sdHiddenId[key]);
+  const searchEl = document.getElementById(`${key}-search`);
+
+  display.value = '';
+  clearBtn.style.display = 'none';
+  wrap.querySelector('.sd-input-row').classList.remove('has-val');
+  if (hidden) hidden.value = '';
+  if (searchEl) searchEl.value = '';
+  sdRenderList(key, '');
+}
+
+function sdPositionDropdown(key) {
+  const row      = document.getElementById(`${key}-row`);
+  const dropdown = document.getElementById(`${key}-dropdown`);
+  if (!row || !dropdown) return;
+  const rect = row.getBoundingClientRect();
+  dropdown.style.top   = (rect.bottom + 4) + 'px';
+  dropdown.style.left  = rect.left + 'px';
+  dropdown.style.width = rect.width + 'px';
+}
+
+function sdOpen(key) {
+  /* Close all other open dropdowns first */
+  document.querySelectorAll('.sd-wrap.open').forEach(w => {
+    if (w.id !== `${key}-wrap`) w.classList.remove('open');
+  });
+  const wrap = document.getElementById(`${key}-wrap`);
+  wrap.classList.add('open');
+  sdPositionDropdown(key);
+  setTimeout(() => document.getElementById(`${key}-search`)?.focus(), 60);
+}
+
+function sdClose(key) {
+  document.getElementById(`${key}-wrap`)?.classList.remove('open');
+}
+
+function sdToggle(key) {
+  const wrap = document.getElementById(`${key}-wrap`);
+  if (wrap.classList.contains('open')) sdClose(key);
+  else sdOpen(key);
+}
+
+/* Reposition fixed dropdowns on scroll or resize */
+window.addEventListener('scroll', () => {
+  document.querySelectorAll('.sd-wrap.open').forEach(wrap => {
+    const key = wrap.id.replace('-wrap', '');
+    sdPositionDropdown(key);
+  });
+}, true);
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.sd-wrap.open').forEach(wrap => {
+    const key = wrap.id.replace('-wrap', '');
+    sdPositionDropdown(key);
+  });
+});
+
+/* Close dropdown when clicking outside */
+document.addEventListener('click', e => {
+  document.querySelectorAll('.sd-wrap.open').forEach(wrap => {
+    if (!wrap.contains(e.target)) wrap.classList.remove('open');
+  });
+});
+
+/* ════════════════════════════════════
+   PAGE NAVIGATION
+════════════════════════════════════ */
+function go(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(n => n.classList.remove('active'));
+  document.getElementById('pg-' + id)?.classList.add('active');
+  (el || document.getElementById('tab-' + id))?.classList.add('active');
+  const map = {
+    dashboard: renderDashboard,
+    switches:  renderSwitches,
+    ports:     () => { fillSdSwForAddPort('sd-pt-sw'); renderPorts(); },
+    cables:    () => { fillSdFreePt('sd-cb-port'); renderCables(); },
+    upload:    () => {}
+  };
+  map[id]?.();
+}
+
+/* ════════════════════════════════════
+   LOAD ALL DATA
+════════════════════════════════════ */
+async function loadData() {
+  loadStart();
+  try {
+    const [rSw, rPt, rCb, rFp] = await Promise.all([
+      fetch('/api/switches/'),
+      fetch('/api/ports/'),
+      fetch('/api/cables/'),
+      fetch('/api/free-ports/')
+    ]);
+    if (!rSw.ok || !rPt.ok || !rCb.ok || !rFp.ok) throw new Error('API error');
+    switches  = await rSw.json();
+    ports     = await rPt.json();
+    cables    = await rCb.json();
+    freePorts = await rFp.json();
+
+    showApiError(false);
+    renderDashboard();
+    renderSwitches();
+    renderPorts();
+    renderCables();
+
+    /* Rebuild all searchable dropdowns */
+    fillSdSwForAddPort('sd-pt-sw'); /* ← only switches with capacity for Add Port */
+    fillSdSw('sd-ept-sw');          /* ← all switches for Edit Port modal */
+    fillSdFreePt('sd-cb-port');     /* ← free ports only for Add Cable */
+    updCounts();                    /* ← Edit Cable handled dynamically in openECb */
+
+  } catch (err) {
+    showApiError(true);
+    toast('Cannot reach backend — is Django running?', 'err');
+  }
+  loadEnd();
+}
+
+/* ════════════════════════════════════
+   FILL SEARCHABLE DROPDOWNS
+════════════════════════════════════ */
+function fillSdSw(key, selectedId = null) {
+  const opts = switches.map(s => ({
+    value: s.id,
+    label: s.name,
+    sub:   `${s.ip_address}${s.rack_location ? ' · ' + s.rack_location : ''}`
+  }));
+  sdInit(key, opts, selectedId);
+}
+
+/* Switches available for new port registration.
+   A switch disappears once it has PORT_LIMIT ports already registered —
+   because that switch is "full" and no more ports can be added to it.
+   Shows remaining capacity in the sub-label so the admin knows at a glance. */
+const PORT_LIMIT = 48;
+function fillSdSwForAddPort(key, selectedId = null) {
+  const opts = switches
+    .map(s => {
+      const registered = ports.filter(p => p.switch_id === s.id).length;
+      const remaining  = PORT_LIMIT - registered;
+      return { s, registered, remaining };
+    })
+    .filter(({ remaining }) => remaining > 0)   /* hide full switches */
+    .map(({ s, registered, remaining }) => ({
+      value: s.id,
+      label: s.name,
+      sub:   `${s.ip_address}${s.rack_location ? ' · ' + s.rack_location : ''} · ${registered}/${PORT_LIMIT} ports · ${remaining} remaining`
+    }));
+  sdInit(key, opts, selectedId);
+}
+
+/* All ports — used in Edit Port modal and Edit Cable modal (current port must be visible) */
+function fillSdPt(key, selectedId = null) {
+  const opts = ports.map(p => {
+    const sw = gSw(p.switch_id);
+    return {
+      value: p.id,
+      label: `${sw?.name || '?'} → ${p.port_number}`,
+      sub:   `${sw?.ip_address || ''} · ${p.status}`
+    };
+  });
+  sdInit(key, opts, selectedId);
+}
+
+/* FREE ports only — used in Add Cable dropdown.
+   Shows only ports that have no cable assigned yet.
+   When editing a cable, the current port is included even if it's "assigned"
+   (handled by fillSdPt with all ports instead). */
+function fillSdFreePt(key, selectedId = null) {
+  const opts = freePorts.map(p => {
+    const sw = gSw(p.switch_id);
+    return {
+      value: p.id,
+      label: `${sw?.name || '?'} → ${p.port_number}`,
+      sub:   `${sw?.ip_address || ''} · ${p.status}`
+    };
+  });
+  sdInit(key, opts, selectedId);
+}
+
+/* ════════════════════════════════════
+   COUNTS & BADGES
+════════════════════════════════════ */
+function updCounts() {
+  document.getElementById('nc-sw').textContent = switches.length;
+  document.getElementById('nc-pt').textContent = ports.length;
+  document.getElementById('nc-cb').textContent = cables.length;
+  const bp = ports.filter(p => p.status === 'blocked').length;
+  document.getElementById('alert-dot').className = 'tab-alert' + (bp ? ' show' : '');
+}
+
+/* ════════════════════════════════════
+   DASHBOARD
+════════════════════════════════════ */
+function renderDashboard() {
+  const ap = ports.filter(p => p.status === 'active').length;
+  const bp = ports.filter(p => p.status === 'blocked').length;
+  document.getElementById('ds-sw').textContent = switches.length;
+  document.getElementById('ds-ap').textContent = ap;
+  document.getElementById('ds-bp').textContent = bp;
+  document.getElementById('ds-cb').textContent = cables.length;
+  updCounts();
+
+  const bEl  = document.getElementById('db-blocked');
+  const bpts = ports.filter(p => p.status === 'blocked');
+  bEl.innerHTML = !bpts.length
+    ? '<tr><td colspan="6" class="empty" style="color:var(--accent)">✓ No blocked ports — all clear</td></tr>'
+    : bpts.map(p => {
+        const sw = gSw(p.switch_id);
+        const cc = cables.filter(c => c.port_id === p.id).length;
+        return `<tr>
+          <td class="ca">${p.port_number}</td>
+          <td>${sw?.name || '—'}</td>
+          <td>${sw?.ip_address || '—'}</td>
+          <td class="cm">${sw?.rack_location || '—'}</td>
+          <td>${cc}</td>
+          <td><button class="tb tb-en" onclick="qEnable(${p.id})">Enable Port</button></td>
+        </tr>`;
+      }).join('');
+
+  const rEl = document.getElementById('db-recent');
+  const rc  = [...cables].slice(-6).reverse();
+  rEl.innerHTML = !rc.length
+    ? '<tr><td colspan="6" class="empty">No cables yet</td></tr>'
+    : rc.map(c => {
+        const p  = gPt(c.port_id);
+        const sw = p ? gSw(p.switch_id) : null;
+        return `<tr>
+          <td class="ca">${c.payroll_number}</td>
+          <td>${sw?.name || '—'}</td>
+          <td>${sw?.ip_address || '—'}</td>
+          <td>${p?.port_number || '—'}</td>
+          <td class="cm">${c.location || '—'}</td>
+          <td>${p ? bdg(p.status) : '—'}</td>
+        </tr>`;
+      }).join('');
+}
+
+async function qEnable(id) {
+  const p = gPt(id);
+  if (!p) return;
+  try {
+    const res = await fetch(`/api/update-port/${id}/`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({ port_number: p.port_number, status: 'active' })
+    });
+    const data = await res.json();
+    if (res.ok) { toast(`Port ${p.port_number} enabled`); await loadData(); }
+    else toast(data.error || 'Update failed', 'err');
+  } catch { toast('Network error', 'err'); }
+}
+
+/* ════════════════════════════════════
+   SWITCHES — CRUD
+════════════════════════════════════ */
+function renderSwitches() {
+  const q    = (document.getElementById('sw-filter')?.value || '').toLowerCase();
+  const list = switches.filter(s =>
+    !q || s.name.toLowerCase().includes(q) ||
+    s.ip_address.includes(q) ||
+    (s.rack_location || '').toLowerCase().includes(q)
+  );
+  const tb = document.getElementById('sw-body');
+  tb.innerHTML = !list.length
+    ? '<tr><td colspan="5" class="empty">No switches found</td></tr>'
+    : list.map(s => `<tr>
+        <td class="ca">${s.name}</td>
+        <td>${s.ip_address}</td>
+        <td class="cm">${s.rack_location || '—'}</td>
+        <td>${ports.filter(p => p.switch_id === s.id).length}</td>
+        <td>
+          <button class="tb tb-e" onclick="openESw(${s.id})">Edit</button>
+          <button class="tb tb-d" onclick="askDel('switch',${s.id},'${s.name}')">Delete</button>
+        </td>
+      </tr>`).join('');
+}
+
+async function addSwitch() {
+  const name = document.getElementById('sw-name').value.trim();
+  const ip   = document.getElementById('sw-ip').value.trim();
+  const rack = document.getElementById('sw-rack').value.trim();
+  if (!name || !ip) { toast('Name and IP are required', 'err'); return; }
+  setBusy('btn-add-sw', true);
+  try {
+    const res  = await fetch('/api/add-switch/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({ name, ip_address: ip, rack_location: rack })
+    });
+    const data = await res.json();
+    if (res.ok) { toast(`Switch ${name} added`); clrSw(); await loadData(); }
+    else toast(data.error || 'Add failed', 'err');
+  } catch { toast('Network error', 'err'); }
+  setBusy('btn-add-sw', false);
+}
+
+function clrSw() {
+  ['sw-name', 'sw-ip', 'sw-rack'].forEach(id => document.getElementById(id).value = '');
+}
+
+function openESw(id) {
+  const s = gSw(id);
+  if (!s) return;
+  document.getElementById('esw-id').value   = s.id;
+  document.getElementById('esw-name').value = s.name;
+  document.getElementById('esw-ip').value   = s.ip_address;
+  document.getElementById('esw-rack').value = s.rack_location || '';
+  document.getElementById('m-sw').classList.add('on');
+}
+
+async function saveSw() {
+  const id = document.getElementById('esw-id').value;
+  setBusy('btn-save-sw', true, 'Save Changes');
+  try {
+    const res  = await fetch(`/api/update-switch/${id}/`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({
+        name:          document.getElementById('esw-name').value.trim(),
+        ip_address:    document.getElementById('esw-ip').value.trim(),
+        rack_location: document.getElementById('esw-rack').value.trim()
+      })
+    });
+    const data = await res.json();
+    if (res.ok) { toast('Switch updated'); closeAll(); await loadData(); }
+    else toast(data.error || 'Update failed', 'err');
+  } catch { toast('Network error', 'err'); }
+  setBusy('btn-save-sw', false, 'Save Changes');
+}
+
+/* ════════════════════════════════════
+   PORTS — CRUD
+════════════════════════════════════ */
+function renderPorts() {
+  const q  = (document.getElementById('pt-filter')?.value || '').toLowerCase();
+  const sf = document.getElementById('pt-sf')?.value || '';
+
+  const list = ports.filter(p =>
+    (!sf || p.status === sf) &&
+    (!q  || p.port_number.toLowerCase().includes(q) ||
+            (gSw(p.switch_id)?.name || '').toLowerCase().includes(q) ||
+            (gSw(p.switch_id)?.ip_address || '').includes(q))
+  );
+
+  /* Update capacity badge: registered vs limit across all switches */
+  const cntEl = document.getElementById('pt-free-count');
+  if (cntEl) {
+    const assigned = ports.length - freePorts.length;
+    cntEl.textContent = `${freePorts.length} free · ${assigned} assigned · ${ports.length} total`;
+  }
+
+  const assignedPortIds = new Set(cables.map(c => c.port_id));
+
+  const tb = document.getElementById('pt-body');
+  tb.innerHTML = !list.length
+    ? '<tr><td colspan="7" class="empty">No ports found</td></tr>'
+    : list.map(p => {
+        const sw         = gSw(p.switch_id);
+        const isAssigned = assignedPortIds.has(p.id);
+        const assignedBadge = isAssigned
+          ? `<span class="badge active" style="background:var(--blue-lt);color:var(--blue);border-color:rgba(29,78,216,0.2);">✓ assigned</span>`
+          : `<span class="badge" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border);">free</span>`;
+        const tog = p.status === 'blocked'
+          ? `<button class="tb tb-en" onclick="togPort(${p.id})">Enable</button>`
+          : `<button class="tb tb-bl" onclick="togPort(${p.id})">Block</button>`;
+        return `<tr>
+          <td class="ca">${p.port_number}</td>
+          <td>${sw?.name || '—'}</td>
+          <td>${sw?.ip_address || '—'}</td>
+          <td class="cm">${sw?.rack_location || '—'}</td>
+          <td>${bdg(p.status)}</td>
+          <td>${assignedBadge}</td>
+          <td>
+            <button class="tb tb-e" onclick="openEPt(${p.id})">Edit</button>
+            ${tog}
+            <button class="tb tb-d" onclick="askDel('port',${p.id},'${p.port_number}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+}
+
+async function addPort() {
+  const swId = document.getElementById('pt-sw').value;
+  const num  = document.getElementById('pt-num').value.trim();
+  const stat = document.getElementById('pt-stat').value;
+  if (!swId || !num) { toast('Switch and Port number required', 'err'); return; }
+  setBusy('btn-add-pt', true);
+  try {
+    const res  = await fetch('/api/add-port/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({ switch_id: +swId, port_number: num, status: stat })
+    });
+    const data = await res.json();
+    if (res.ok) { toast(`Port ${num} added`); clrPt(); await loadData(); }
+    else toast(data.error || 'Add failed', 'err');
+  } catch { toast('Network error', 'err'); }
+  setBusy('btn-add-pt', false);
+}
+
+function clrPt() {
+  sdClear('sd-pt-sw');
+  fillSdSwForAddPort('sd-pt-sw'); /* re-populate — only switches with remaining capacity */
+  document.getElementById('pt-num').value  = '';
+  document.getElementById('pt-stat').value = 'active';
+}
+
+async function togPort(id) {
+  const p = gPt(id);
+  if (!p) return;
+  const newStatus = p.status === 'active' ? 'blocked' : 'active';
+  try {
+    const res  = await fetch(`/api/update-port/${id}/`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({ port_number: p.port_number, status: newStatus })
+    });
+    const data = await res.json();
+    if (res.ok) { toast(`Port ${p.port_number} → ${newStatus}`); await loadData(); }
+    else toast(data.error || 'Update failed', 'err');
+  } catch { toast('Network error', 'err'); }
+}
+
+function openEPt(id) {
+  const p = gPt(id);
+  if (!p) return;
+  document.getElementById('ept-id').value   = p.id;
+  document.getElementById('ept-num').value  = p.port_number;
+  document.getElementById('ept-stat').value = p.status;
+  fillSdSw('sd-ept-sw', p.switch_id);
+  document.getElementById('m-pt').classList.add('on');
+}
+
+async function savePt() {
+  const id = document.getElementById('ept-id').value;
+  setBusy('btn-save-pt', true, 'Save Changes');
+  try {
+    const res  = await fetch(`/api/update-port/${id}/`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({
+        port_number: document.getElementById('ept-num').value.trim(),
+        status:      document.getElementById('ept-stat').value,
+        switch_id:   +document.getElementById('ept-sw').value
+      })
+    });
+    const data = await res.json();
+    if (res.ok) { toast('Port updated'); closeAll(); await loadData(); }
+    else toast(data.error || 'Update failed', 'err');
+  } catch { toast('Network error', 'err'); }
+  setBusy('btn-save-pt', false, 'Save Changes');
+}
+
+/* ════════════════════════════════════
+   CABLES — CRUD
+════════════════════════════════════ */
+function renderCables() {
+  const q  = (document.getElementById('cb-filter')?.value || '').toLowerCase();
+  const sf = document.getElementById('cb-sf')?.value || '';
+  const list = cables.filter(c => {
+    const p = gPt(c.port_id);
+    if (sf && p?.status !== sf) return false;
+    return !q ||
+      c.payroll_number.toLowerCase().includes(q) ||
+      (c.location || '').toLowerCase().includes(q) ||
+      (gSw(p?.switch_id)?.name || '').toLowerCase().includes(q);
+  });
+  const tb = document.getElementById('cb-body');
+  tb.innerHTML = !list.length
+    ? '<tr><td colspan="7" class="empty">No cables found</td></tr>'
+    : list.map(c => {
+        const p  = gPt(c.port_id);
+        const sw = p ? gSw(p.switch_id) : null;
+        return `<tr>
+          <td class="ca">${c.payroll_number}</td>
+          <td>${sw?.name || '—'}</td>
+          <td>${sw?.ip_address || '—'}</td>
+          <td>${p?.port_number || '—'}</td>
+          <td class="cm">${c.location || '—'}</td>
+          <td>${p ? bdg(p.status) : '—'}</td>
+          <td>
+            <button class="tb tb-e" onclick="openECb(${c.id})">Edit</button>
+            <button class="tb tb-d" onclick="askDel('cable',${c.id},'${c.payroll_number}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+}
+
+async function addCable() {
+  const pay    = document.getElementById('cb-pay').value.trim();
+  const portId = document.getElementById('cb-port').value;
+  const loc    = document.getElementById('cb-loc').value.trim();
+  if (!pay || !portId) { toast('Payroll # and Port required', 'err'); return; }
+  setBusy('btn-add-cb', true);
+  try {
+    const res  = await fetch('/api/add-cable/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({ payroll_number: pay, port_id: +portId, location: loc })
+    });
+    const data = await res.json();
+    if (res.ok) { toast(`Cable ${pay} added`); clrCb(); await loadData(); }
+    else toast(data.error || 'Add failed', 'err');
+  } catch { toast('Network error', 'err'); }
+  setBusy('btn-add-cb', false);
+}
+
+function clrCb() {
+  document.getElementById('cb-pay').value = '';
+  sdClear('sd-cb-port');
+  document.getElementById('cb-loc').value = '';
+}
+
+function openECb(id) {
+  const c = cables.find(x => x.id === +id);
+  if (!c) return;
+  document.getElementById('ecb-id').value  = c.id;
+  document.getElementById('ecb-pay').value = c.payroll_number;
+  document.getElementById('ecb-loc').value = c.location || '';
+
+  /* Build options = free ports  UNION  current port of this cable
+     so the existing assignment is always visible and selectable,
+     but all other already-assigned ports are hidden. */
+  const currentPort = gPt(c.port_id);
+  const freeIds     = new Set(freePorts.map(p => p.id));
+  const editOpts    = [...freePorts];
+  if (currentPort && !freeIds.has(currentPort.id)) {
+    editOpts.unshift(currentPort); /* prepend current port if not already in free list */
+  }
+  const opts = editOpts.map(p => {
+    const sw = gSw(p.switch_id);
+    return {
+      value: p.id,
+      label: `${sw?.name || '?'} → ${p.port_number}`,
+      sub:   p.id === c.port_id
+               ? `${sw?.ip_address || ''} · ${p.status} · current`
+               : `${sw?.ip_address || ''} · ${p.status}`
+    };
+  });
+  sdInit('sd-ecb-port', opts, c.port_id);
+
+  document.getElementById('m-cb').classList.add('on');
+}
+
+async function saveCb() {
+  const id = document.getElementById('ecb-id').value;
+  setBusy('btn-save-cb', true, 'Save Changes');
+  try {
+    const res  = await fetch(`/api/update-cable/${id}/`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+      body: JSON.stringify({
+        payroll_number: document.getElementById('ecb-pay').value,
+        port_id:        +document.getElementById('ecb-port').value,
+        location:       document.getElementById('ecb-loc').value.trim()
+      })
+    });
+    const data = await res.json();
+    if (res.ok) { toast('Cable updated'); closeAll(); await loadData(); }
+    else toast(data.error || 'Update failed', 'err');
+  } catch { toast('Network error', 'err'); }
+  setBusy('btn-save-cb', false, 'Save Changes');
+}
+
+/* ════════════════════════════════════
+   DELETE
+════════════════════════════════════ */
+function askDel(type, id, label) {
+  const warnings = {
+    switch: 'This will fail if the switch still has ports assigned to it.',
+    port:   'This will fail if the port still has cables assigned to it.',
+    cable:  'The payroll number and cable record will be permanently removed.'
+  };
+  document.getElementById('del-msg').textContent = `Delete ${type} "${label}"? This cannot be undone.`;
+  document.getElementById('del-det').textContent = warnings[type] || '';
+  document.getElementById('del-btn').onclick = () => doDel(type, id);
+  document.getElementById('m-del').classList.add('on');
+}
+
+async function doDel(type, id) {
+  const urls = {
+    switch: `/api/delete-switch/${id}/`,
+    port:   `/api/delete-port/${id}/`,
+    cable:  `/api/delete-cable/${id}/`
+  };
+  const btn = document.getElementById('del-btn');
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    const res  = await fetch(urls[type], {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': CSRF() }
+    });
+    const data = await res.json();
+    if (res.ok) { toast(`${type} deleted`); closeAll(); await loadData(); }
+    else { closeAll(); toast(data.error || 'Delete failed', 'err'); }
+  } catch { closeAll(); toast('Network error', 'err'); }
+  btn.disabled = false; btn.textContent = 'Delete';
+}
+
+/* ════════════════════════════════════
+   EXCEL UPLOAD
+════════════════════════════════════ */
+let selF = null;
+const dz = document.getElementById('dropZone');
+
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', ()  => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) procF(f);
+});
+
+function onFileSelect(inp) { if (inp.files[0]) procF(inp.files[0]); }
+
+function procF(file) {
+  selF = file;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['xlsx', 'xls'].includes(ext)) {
+    showSt('err', 'Only .xlsx or .xls files accepted'); return;
+  }
+  showSt('ok', `✓ Ready: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
+  document.getElementById('upBtn').style.display = 'inline-flex';
+}
+
+function showSt(t, m) {
+  const el = document.getElementById('upSt');
+  el.className = `up-st ${t}`;
+  el.textContent = m;
+  el.style.display = 'block';
+}
+
+async function doUpload() {
+  if (!selF) { toast('Select a file first', 'err'); return; }
+  const btn  = document.getElementById('upBtn');
+  const bar  = document.getElementById('prog');
+  const fill = document.getElementById('progFill');
+  btn.textContent = 'Uploading…'; btn.disabled = true;
+  bar.style.display = 'block';
+  let pct = 0;
+  const ti = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 15, 88);
+    fill.style.width = pct + '%';
+  }, 200);
+  const fd = new FormData();
+  fd.append('file', selF);
+  fd.append('csrfmiddlewaretoken', CSRF());
+  try {
+    const res = await fetch('/admin/network/cable/upload-excel/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF() },
+      body: fd
+    });
+    clearInterval(ti); fill.style.width = '100%';
+    if (res.ok || res.redirected) {
+      showSt('ok', '✅ Upload successful! All records processed and saved.');
+      toast('Excel uploaded — data refreshed', 'ok');
+      await loadData();
+    } else {
+      showSt('err', `❌ Upload failed — server returned ${res.status}`);
+      toast('Upload failed', 'err');
+    }
+  } catch (e) {
+    clearInterval(ti); fill.style.width = '100%';
+    showSt('err', '❌ Could not reach the server — is Django running?');
+    toast('Server unreachable', 'err');
+  }
+  btn.textContent = '⬆ Upload Now'; btn.disabled = false;
+  setTimeout(() => { bar.style.display = 'none'; fill.style.width = '0%'; }, 2000);
+}
+
+function resetUpload() {
+  selF = null;
+  document.getElementById('excelFile').value = '';
+  document.getElementById('upSt').style.display = 'none';
+  document.getElementById('upBtn').style.display = 'none';
+  document.getElementById('prog').style.display = 'none';
+  document.getElementById('progFill').style.width = '0%';
+  dz.classList.remove('drag');
+}
+
+function dlTmpl() {
+  const csv = `switch_name,switch_ip,port_number,status,payroll_number,location\nSW-RACK-01,192.168.1.10,Gi0/1,active,PAY-10001,Floor 1 Room 101\nSW-RACK-02,192.168.1.11,Gi0/5,blocked,PAY-20005,Floor 2 Room 205`;
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'nirs_upload_template.csv';
+  a.click();
+  toast('Template downloaded', 'ok');
+}
+
+/* ════════════════════════════════════
+   INIT
+════════════════════════════════════ */
+loadData();
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIRS — Network Issue Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #f4f3ef;
+    --surface:  #ffffff;
+    --border:   #dddbd3;
+    --ink:      #18180f;
+    --muted:    #8a8880;
+    --accent:   #0a5c3c;
+    --accent-lt:#e8f5ef;
+    --red:      #c0392b;
+    --red-lt:   #fdf0ee;
+    --mono:     'IBM Plex Mono', monospace;
+    --sans:     'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* HEADER */
+  header {
+    background: var(--ink); padding: 0 2.5rem; height: 54px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+    border-bottom: 3px solid var(--accent);
+  }
+  .brand {
+    font-family: var(--mono); font-size: 0.85rem; font-weight: 700;
+    letter-spacing: 3px; color: #fff; text-transform: uppercase;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-cursor {
+    width: 2px; height: 18px; background: #2ecc71;
+    animation: blink 1.2s step-start infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .hdr-right { display: flex; align-items: center; gap: 12px; }
+
+  .user-badge {
+    font-family: var(--mono); font-size: 0.63rem; letter-spacing: 2px;
+    color: #2ecc71; border: 1px solid rgba(46,204,113,0.3);
+    padding: 3px 10px; border-radius: 2px;
+  }
+
+  /* Logout button — matches admin portal style */
+  .logout-lnk {
+    font-family: var(--mono); font-size: 0.62rem; letter-spacing: 1px;
+    color: rgba(255,255,255,0.45); text-decoration: none;
+    padding: 4px 10px; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 3px; transition: all 0.18s;
+  }
+  .logout-lnk:hover { color: var(--red); border-color: rgba(192,57,43,0.4); }
+
+  /* MAIN */
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 4rem 1.5rem 3rem; }
+
+  /* HERO */
+  .hero { text-align: center; max-width: 520px; margin-bottom: 2.8rem; animation: rise 0.45s ease both; }
+  @keyframes rise { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .eyebrow {
+    font-family: var(--mono); font-size: 0.65rem; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .eyebrow::before,.eyebrow::after { content:''; width:20px; height:1px; background:var(--accent); opacity:.4; }
+  .hero h1 { font-size: 2.3rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.4px; margin-bottom: 12px; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { font-size: 0.9rem; color: var(--muted); line-height: 1.7; }
+
+  /* SEARCH CARD */
+  .search-card {
+    width: 100%; max-width: 520px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; padding: 30px;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.06);
+    animation: rise 0.45s 0.08s ease both; opacity: 0; animation-fill-mode: both;
+  }
+  .field-label {
+    font-family: var(--mono); font-size: 0.63rem; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 8px;
+  }
+  .search-row {
+    display: flex; border: 1.5px solid var(--border); border-radius: 6px;
+    overflow: hidden; transition: border-color 0.2s;
+  }
+  .search-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(10,92,60,0.07); }
+  .search-row input {
+    flex: 1; border: none; outline: none; padding: 13px 15px;
+    font-family: var(--mono); font-size: 0.95rem; color: var(--ink);
+    background: transparent; letter-spacing: 1.5px;
+  }
+  .search-row input::placeholder { color: #ccc; font-size: 0.8rem; letter-spacing: 1px; }
+  .search-row button {
+    background: var(--accent); color: #fff; border: none; padding: 0 22px;
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: background 0.2s;
+  }
+  .search-row button:hover { background: #0d7a50; }
+  .hint { margin-top: 9px; font-size: 0.76rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+  /* RESULT WRAPPER */
+  .result-wrap { width: 100%; max-width: 520px; margin-top: 1.4rem; animation: rise 0.35s ease both; }
+
+  /* ERROR */
+  .error-box {
+    background: var(--red-lt); border: 1px solid rgba(192,57,43,0.18);
+    border-left: 3px solid var(--red); border-radius: 6px;
+    padding: 13px 16px; font-family: var(--mono); font-size: 0.78rem;
+    color: var(--red); letter-spacing: 1px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* RESULT CARD */
+  .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 16px rgba(0,0,0,0.07); }
+  .result-header {
+    background: var(--accent); padding: 16px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .rh-sublabel { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 3px; }
+  .rh-payroll  { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .status-chip {
+    font-family: var(--mono); font-size: 0.65rem; letter-spacing: 2px;
+    text-transform: uppercase; padding: 4px 12px; border-radius: 20px; font-weight: 600;
+  }
+  .status-chip.active  { background: rgba(255,255,255,0.12); color: #a8f0c0; border: 1px solid rgba(255,255,255,0.18); }
+  .status-chip.blocked { background: rgba(255,60,50,0.22);   color: #ffb3ae; border: 1px solid rgba(255,80,70,0.28); }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+  .rc { background: var(--surface); padding: 15px 18px; }
+  .rc-lbl { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .rc-val { font-family: var(--mono); font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+  .rc-val.primary { color: var(--accent); font-size: 1.05rem; }
+
+  .result-footer {
+    padding: 13px 18px; border-top: 1px solid var(--border);
+    background: #fafaf8; display: flex; align-items: center; justify-content: space-between;
+  }
+  .rf-note { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 1px; }
+  .btn-copy {
+    background: var(--accent-lt); color: var(--accent);
+    border: 1px solid rgba(10,92,60,0.2); border-radius: 4px;
+    padding: 6px 14px; font-family: var(--mono); font-size: 0.65rem;
+    font-weight: 700; letter-spacing: 1px; cursor: pointer; text-transform: uppercase;
+    transition: background 0.2s;
+  }
+  .btn-copy:hover { background: #d2ebde; }
+
+  /* HOW TO */
+  .howto {
+    margin-top: 2.8rem; max-width: 520px; width: 100%;
+    border: 1px dashed var(--border); border-radius: 8px; padding: 20px 22px;
+    animation: rise 0.45s 0.15s ease both; opacity: 0; animation-fill-mode: both;
+  }
+  .howto-title { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .step { display: flex; gap: 11px; margin-bottom: 9px; align-items: flex-start; }
+  .step-n {
+    font-family: var(--mono); font-size: 0.68rem; font-weight: 700; color: var(--accent);
+    background: var(--accent-lt); width: 21px; height: 21px;
+    border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+  .step-t { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .step-t strong { color: var(--ink); }
+
+  /* FOOTER */
+  footer {
+    padding: 14px 2rem; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  footer span { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 1px; color: var(--muted); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 99;
+    background: var(--ink); color: #fff; font-family: var(--mono);
+    font-size: 0.72rem; letter-spacing: 1px; padding: 10px 16px;
+    border-radius: 5px; display: none; align-items: center; gap: 7px;
+    animation: slideUp 0.22s ease;
+  }
+  .toast.show { display: flex; }
+  @keyframes slideUp { from{transform:translateY(8px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  @media(max-width:520px) {
+    .result-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.7rem; }
+    main { padding: 2.5rem 1rem; }
+    header { padding: 0 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-cursor"></div>
+    NIRS
+  </div>
+  <div class="hdr-right">
+    <div class="user-badge">👤 {{ username }}</div>
+    <a href="/logout/" class="logout-lnk">Logout ⏻</a>
+  </div>
+</header>
+
+<main>
+
+  <div class="hero">
+    <div class="eyebrow">XYZ Company IT Portal</div>
+    <h1>Find Your <em>Switch &amp; Port</em><br>Instantly</h1>
+    <p>Enter your cable payroll number to get the switch IP and port — tell the IT team and your issue is fixed in minutes.</p>
+  </div>
+
+  <!-- SEARCH FORM -->
+  <div class="search-card">
+    <label class="field-label">Cable Payroll Number</label>
+    <form method="POST">
+      {% csrf_token %}
+      <div class="search-row">
+        <input
+          type="text"
+          name="payroll"
+          placeholder="e.g. PAY-10042"
+          required
+          value="{% if request.POST.payroll %}{{ request.POST.payroll }}{% endif %}"
+          autocomplete="off"
+          autofocus
+        >
+        <button type="submit">SEARCH</button>
+      </div>
+    </form>
+    <div class="hint">💡 Payroll number is printed on the label attached to your cable</div>
+  </div>
+
+  <!-- RESULTS -->
+  {% if result or error %}
+  <div class="result-wrap">
+
+    {% if error %}
+    <div class="error-box">⚠&nbsp; {{ error }} — check the cable label and try again</div>
+    {% endif %}
+
+    {% if result %}
+    <div class="result-card">
+      <div class="result-header">
+        <div>
+          <div class="rh-sublabel">Payroll Number</div>
+          <div class="rh-payroll">{{ request.POST.payroll }}</div>
+        </div>
+        <span class="status-chip {{ result.status }}">{{ result.status }}</span>
+      </div>
+
+      <div class="result-grid">
+        <div class="rc">
+          <div class="rc-lbl">Switch IP Address</div>
+          <div class="rc-val primary">{{ result.switch_ip }}</div>
+        </div>
+        <div class="rc">
+          <div class="rc-lbl">Port Number</div>
+          <div class="rc-val primary">{{ result.port }}</div>
+        </div>
+        <div class="rc">
+          <div class="rc-lbl">Switch Name</div>
+          <div class="rc-val">{{ result.switch_name }}</div>
+        </div>
+        <div class="rc">
+          <div class="rc-lbl">Location</div>
+          <div class="rc-val">{{ result.location }}</div>
+        </div>
+      </div>
+
+      <div class="result-footer">
+        <span class="rf-note">Share Switch IP + Port with your IT team</span>
+        <button class="btn-copy" onclick="copyDetails()">COPY</button>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+  {% endif %}
+
+  <!-- HOW TO USE -->
+  <div class="howto">
+    <div class="howto-title">How to resolve your issue</div>
+    <div class="step"><div class="step-n">1</div><div class="step-t">Find the <strong>payroll label</strong> on your network cable</div></div>
+    <div class="step"><div class="step-n">2</div><div class="step-t">Type it above and click <strong>Search</strong></div></div>
+    <div class="step"><div class="step-n">3</div><div class="step-t">Copy the <strong>Switch IP + Port</strong> from the result</div></div>
+    <div class="step"><div class="step-n">4</div><div class="step-t">Send the details to the <strong>network team</strong> — they enable the port remotely in 1–2 min</div></div>
+  </div>
+
+</main>
+
+<footer>
+  <span>XYZ COMPANY · NETWORK OPS</span>
+  <span>NIRS v1.0</span>
+</footer>
+
+<div class="toast" id="toast">✓ Copied to clipboard</div>
+
+<script>
+function copyDetails() {
+  const lines = [
+    "NIRS — Cable Details",
+    "Payroll : {{ request.POST.payroll|default:'' }}",
+    "Switch  : {{ result.switch_name|default:'' }} ({{ result.switch_ip|default:'' }})",
+    "Port    : {{ result.port|default:'' }}",
+    "Location: {{ result.location|default:'' }}",
+    "Status  : {{ result.status|default:'' }}"
+  ];
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  });
+}
+</script>
+
+</body>
+</html>

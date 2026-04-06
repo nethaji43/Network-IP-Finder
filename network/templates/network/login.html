@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIRS — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #f4f3ef;
+  --surface:   #ffffff;
+  --surface2:  #f0efe9;
+  --border:    #dddbd3;
+  --border2:   #c8c5bb;
+  --ink:       #18180f;
+  --muted:     #8a8880;
+  --accent:    #0a5c3c;
+  --accent-lt: #e8f5ef;
+  --accent-md: #d0eddf;
+  --red:       #c0392b;
+  --red-lt:    #fdf0ee;
+  --mono:      'IBM Plex Mono', monospace;
+  --sans:      'IBM Plex Sans', sans-serif;
+}
+
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER — identical to admin portal ── */
+header {
+  background: var(--ink);
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  border-bottom: 3px solid var(--accent);
+  flex-shrink: 0;
+}
+.brand {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #fff;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-cursor {
+  width: 2px;
+  height: 18px;
+  background: #2ecc71;
+  animation: blink 1.2s step-start infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+.hdr-tag {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase;
+}
+
+/* ── MAIN LAYOUT ── */
+.main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Subtle grid background */
+.main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ── LOGIN CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+  box-shadow: 0 4px 32px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+  position: relative;
+  z-index: 1;
+  animation: rise 0.32s ease both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Card top accent bar */
+.card::before {
+  content: '';
+  display: block;
+  height: 3px;
+  background: var(--accent);
+}
+
+/* ── CARD HEADER ── */
+.card-head {
+  padding: 28px 28px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.card-title {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.card-title::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.card-sub {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+/* ── CARD BODY ── */
+.card-body {
+  padding: 28px;
+}
+
+/* ── ERROR BANNER ── */
+.err-banner {
+  background: var(--red-lt);
+  border: 1px solid rgba(192,57,43,0.2);
+  border-left: 3px solid var(--red);
+  border-radius: 5px;
+  padding: 10px 14px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--red);
+  letter-spacing: 0.5px;
+  margin-bottom: 20px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+.err-banner.show { display: flex; }
+
+/* ── FORM FIELDS ── */
+.fg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.fg:last-of-type { margin-bottom: 0; }
+
+.fg label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-ico {
+  position: absolute;
+  left: 12px;
+  font-size: 0.8rem;
+  color: var(--border2);
+  pointer-events: none;
+  transition: color 0.18s;
+}
+.fg input {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 12px 10px 36px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.fg input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(10,92,60,0.07);
+}
+.fg input:focus + .input-ico,
+.input-wrap:focus-within .input-ico {
+  color: var(--accent);
+}
+.fg input::placeholder { color: var(--border2); }
+
+/* Password toggle */
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 4px;
+  transition: color 0.15s;
+  line-height: 1;
+}
+.pw-toggle:hover { color: var(--accent); }
+
+/* ── SUBMIT BUTTON ── */
+.btn-submit {
+  width: 100%;
+  margin-top: 22px;
+  padding: 11px 18px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.18s, transform 0.15s, box-shadow 0.18s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-submit:hover {
+  background: #0d7a50;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(10,92,60,0.28);
+}
+.btn-submit:active { transform: translateY(0); }
+.btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Spinner inside button */
+.btn-spin {
+  display: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: rot 0.65s linear infinite;
+}
+@keyframes rot { to { transform: rotate(360deg); } }
+.btn-submit.loading .btn-spin { display: block; }
+.btn-submit.loading .btn-arr { display: none; }
+
+/* ── CARD FOOTER ── */
+.card-foot {
+  padding: 14px 28px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.foot-note {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+/* ── PAGE FOOTER ── */
+footer {
+  padding: 14px 2.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+footer span {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  header { padding: 0 1.2rem; }
+  .main  { padding: 2rem 1rem; align-items: flex-start; padding-top: 3rem; }
+  footer { padding: 14px 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<header>
+  <div class="brand">
+    <div class="brand-cursor"></div>
+    NIRS
+  </div>
+  <div class="hdr-tag">Network Issue Resolution System</div>
+</header>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+  <div class="card">
+
+    <!-- Card Header -->
+    <div class="card-head">
+      <div class="card-title">System Access</div>
+      <div class="card-sub">Enter your credentials to continue</div>
+    </div>
+
+    <!-- Card Body -->
+    <div class="card-body">
+
+      <!-- Error banner — shown on bad credentials -->
+      <div class="err-banner" id="errBanner">
+        ⚠ &nbsp; Invalid username or password
+      </div>
+
+      <!-- LOGIN FORM -->
+      <!-- In Django, replace action="" with action="{% url 'login' %}" -->
+      <!-- and add {% csrf_token %} inside the form                      -->
+      <form id="loginForm" action="/login/" method="POST" onsubmit="handleSubmit(event)">
+
+        <!-- CSRF token placeholder — Django will inject this -->
+        <!-- {% csrf_token %} -->
+        <input type="hidden" name="csrfmiddlewaretoken" id="csrfInput">
+
+        <div class="fg">
+          <label for="username">Username</label>
+          <div class="input-wrap">
+            <input
+              type="text"
+              id="username"
+              name="username"
+              placeholder="e.g. nethaji"
+              autocomplete="username"
+              required
+            >
+            <span class="input-ico">◈</span>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            >
+            <span class="input-ico">🔑</span>
+            <button type="button" class="pw-toggle" id="pwToggle" onclick="togglePw()" title="Show/hide password">
+              👁
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">
+          <div class="btn-spin"></div>
+          <span class="btn-arr">→ &nbsp;Sign In</span>
+        </button>
+
+      </form>
+    </div>
+
+    <!-- Card Footer -->
+    <div class="card-foot">
+      <div class="foot-note">XYZ COMPANY · NETWORK OPS · SECURE ACCESS</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════ FOOTER ════ -->
+<footer>
+  <span>NIRS v1.0 · XYZ COMPANY</span>
+  <span>NETWORK OPERATIONS</span>
+</footer>
+
+<script>
+'use strict';
+
+/* ── Read Django CSRF cookie and inject into hidden field ── */
+function getCSRF() {
+  let v = '';
+  document.cookie.split(';').forEach(c => {
+    c = c.trim();
+    if (c.startsWith('csrftoken=')) v = decodeURIComponent(c.slice(10));
+  });
+  return v;
+}
+document.getElementById('csrfInput').value = getCSRF();
+
+/* ── Password show/hide toggle ── */
+function togglePw() {
+  const inp = document.getElementById('password');
+  const btn = document.getElementById('pwToggle');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    inp.type = 'password';
+    btn.textContent = '👁';
+  }
+}
+
+/* ── Form submit — show spinner, let Django handle auth ── */
+function handleSubmit(e) {
+  const btn = document.getElementById('submitBtn');
+  const err = document.getElementById('errBanner');
+  err.classList.remove('show');
+
+  /* Basic client-side empty check */
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  if (!u || !p) {
+    e.preventDefault();
+    err.querySelector('span') && (err.querySelector('span').textContent = 'Username and password are required');
+    err.innerHTML = '⚠ &nbsp; Username and password are required';
+    err.classList.add('show');
+    return;
+  }
+
+  /* Show loading state — form will POST normally */
+  btn.classList.add('loading');
+  btn.disabled = true;
+}
+
+/* ── Show error if Django returned ?error=1 in URL ── */
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('error') || params.get('next') === '') {
+    /* Page was returned with error from Django */
+  }
+  /* Check if Django rendered an error message in the template */
+  /* (In Django template: {% if form.errors %} add class="show" to errBanner {% endif %}) */
+})();
+</script>
+
+</body>
+</html>
